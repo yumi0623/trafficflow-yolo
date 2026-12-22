@@ -1,0 +1,54 @@
+# TrafficFlow-YOLO 演示配置：拉斯维加斯大道俯拍交通视频
+model: models/yolo11s.pt
+tracker: botsort.yaml
+conf: 0.25
+iou: 0.7
+imgsz: 1280
+device: "0"
+classes: [2, 3, 5, 7]
+
+line:
+  name: main
+  start: [440, 580]
+  end: [970, 580]
+  lanes: 6
+  lane_bounds: null
+  forward_label: 驶近
+  reverse_label: 驶离
+  # 单向车道：有效行驶方向为图像中向上（reverse），反方向记为异常（疑似逆行/跟踪跳变）
+  legal_direction: reverse
+  hysteresis_px: 10
+  confirm_frames: 2
+  min_track_age: 5
+  dedup_frames: 10
+  dedup_dist_px: 26
+  motion_window: 12
+  min_slope: 1.0
+  min_r2: 0.5
+  use_flow_check: true
+  min_flow_px: 0.4
+  flow_window: 3
+
+speed:
+  enabled: true
+  mode: homography
+  # 图像平面四点（近左、近右、远右、远左）与对应的地面真实坐标（米）
+  # 假设：6 车道总宽 18m；近远边线间纵深 10m（近似标定，用于相对车速估计）
+  src_points: [[330, 690], [1010, 690], [960, 520], [440, 520]]
+  dst_points: [[0, 0], [18, 0], [18, 10], [0, 10]]
+  meters_per_pixel: 0.04
+  smooth_window: 5
+  max_speed_kmh: 80
+  min_track_frames: 3
+
+analytics:
+  bin_sec: 1.0
+  capacity: 30
+  free_flow_speed_kmh: 50.0
+
+render:
+  draw_video: true
+  draw_trails: true
+  draw_speed: true
+  show_hud: true
+  jpeg_quality: 82

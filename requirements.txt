@@ -1,0 +1,12 @@
+# TrafficFlow-YOLO 依赖
+# 建议先按 https://pytorch.org/get-started/locally/ 安装与 CUDA 匹配的 PyTorch
+ultralytics>=8.3.0
+torch>=2.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+pillow>=10.0.0
+matplotlib>=3.7.0
+flask>=3.0.0
+pyyaml>=6.0
+imageio-ffmpeg>=0.4.9
+pytest>=8.0.0

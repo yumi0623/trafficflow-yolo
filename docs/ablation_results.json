@@ -1,0 +1,67 @@
+{
+  "ablation": [
+    {
+      "total": 89,
+      "forward": 8,
+      "reverse": 81,
+      "name": "① 基线：前后帧异侧即计数"
+    },
+    {
+      "total": 76,
+      "forward": 3,
+      "reverse": 73,
+      "name": "② + 迟滞带 (10px)"
+    },
+    {
+      "total": 67,
+      "forward": 1,
+      "reverse": 66,
+      "name": "③ + 连续确认 (2帧)"
+    },
+    {
+      "total": 67,
+      "forward": 1,
+      "reverse": 66,
+      "name": "④ + 最短轨迹年龄 (5帧)"
+    },
+    {
+      "total": 63,
+      "forward": 1,
+      "reverse": 62,
+      "name": "⑤ + 运动回归一致性"
+    },
+    {
+      "total": 56,
+      "forward": 0,
+      "reverse": 56,
+      "name": "⑥ + 光流方向校验"
+    },
+    {
+      "total": 34,
+      "forward": 0,
+      "reverse": 34,
+      "name": "⑦ + 事件去重（完整配置）"
+    }
+  ],
+  "sensitivity": [
+    {
+      "total": 25,
+      "forward": 0,
+      "reverse": 25,
+      "name": "严格 (h=12, confirm=3, age=6)"
+    },
+    {
+      "total": 34,
+      "forward": 0,
+      "reverse": 34,
+      "name": "主配置 (h=10, confirm=2, age=5)"
+    },
+    {
+      "total": 29,
+      "forward": 0,
+      "reverse": 29,
+      "name": "宽松 (h=8, confirm=1, age=3)"
+    }
+  ],
+  "fps": 30.0
+}

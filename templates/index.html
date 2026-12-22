@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrafficFlow-YOLO · 车辆计数与交通流量分析平台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Crect x='6' y='10' width='20' height='11' rx='3' stroke='%2322d3ee' stroke-width='2' fill='none'/%3E%3Ccircle cx='11' cy='22' r='2.2' fill='%2322d3ee'/%3E%3Ccircle cx='21' cy='22' r='2.2' fill='%2322d3ee'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="9" width="24" height="14" rx="4" stroke="#22d3ee" stroke-width="2"/>
+          <circle cx="10" cy="23" r="2.6" fill="#22d3ee"/>
+          <circle cx="22" cy="23" r="2.6" fill="#22d3ee"/>
+          <path d="M8 14h16M8 18h6" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>TrafficFlow-YOLO</h1>
+        <p>车辆计数与交通流量分析平台</p>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span class="badge">Ultralytics YOLO11</span>
+      <span class="badge">BoT-SORT / ByteTrack</span>
+      <span class="badge badge-version">v{{ version }}</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-title"><span class="step">1</span> 选择视频</div>
+        <div class="source-actions">
+          <button id="uploadBtn" class="btn btn-secondary" type="button">上传视频</button>
+          <button id="demoBtn" class="btn btn-secondary" type="button">加载示例视频</button>
+          <input type="file" id="fileInput" accept="video/mp4,video/x-matroska,video/quicktime,video/x-msvideo,video/webm,.mp4,.avi,.mov,.mkv,.webm" hidden>
+        </div>
+        <div id="dropZone" class="dropzone">
+          <span id="dropText">或将视频拖拽到此处<br><small>支持 mp4 / avi / mov / mkv / webm，≤ 300MB</small></span>
+        </div>
+        <div id="fileName" class="file-name hidden"></div>
+        <div id="videoMeta" class="meta-grid hidden"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><span class="step">2</span> 分析参数</div>
+
+        <div class="field">
+          <label>检测模型</label>
+          <div class="segmented" id="modelSeg">
+            <button type="button" data-model="yolo11n" data-imgsz="640">YOLO11n · 极速</button>
+            <button type="button" data-model="yolo11s" data-imgsz="1280" class="active">YOLO11s · 高精度</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>置信度阈值 <span id="confValue" class="value">0.25</span></label>
+          <input type="range" id="confRange" min="0.10" max="0.70" step="0.05" value="0.25">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>车道数量</label>
+            <select id="lanesSelect">
+              <option value="1">1 车道</option>
+              <option value="2">2 车道</option>
+              <option value="3">3 车道</option>
+              <option value="4">4 车道</option>
+              <option value="5">5 车道</option>
+              <option value="6" selected>6 车道</option>
+              <option value="7">7 车道</option>
+              <option value="8">8 车道</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>跟踪器</label>
+            <select id="trackerSelect">
+              <option value="botsort.yaml">BoT-SORT</option>
+              <option value="bytetrack.yaml">ByteTrack</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>有效行驶方向</label>
+          <select id="directionSelect">
+            <option value="both">双向计数</option>
+            <option value="reverse">仅反向（向上 / 驶离）</option>
+            <option value="forward">仅正向（向下 / 驶近）</option>
+          </select>
+          <p class="hint">反方向越线将记为异常（疑似逆行或跟踪跳变），不计入有效流量。</p>
+        </div>
+
+        <div class="field switch-field">
+          <div>
+            <label>车速估计</label>
+            <p class="hint" id="speedModeHint">按计数线像素比例尺换算</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="speedToggle" checked><span></span></label>
+        </div>
+
+        <div class="field" id="roadWidthField">
+          <label>计数线对应道路宽度（米） <span id="roadWidthValue" class="value">18.0</span></label>
+          <input type="range" id="roadWidthRange" min="6" max="40" step="0.5" value="18">
+        </div>
+
+        <button id="startBtn" class="btn btn-primary btn-block" type="button" disabled>开始分析</button>
+        <button id="resetBtn" class="btn btn-ghost btn-block" type="button">重新选择视频</button>
+      </section>
+
+      <div class="sidebar-foot">提示：在右侧画面中拖动计数线两端的 A / B 圆点即可调整检测位置。</div>
+    </aside>
+
+    <section class="workspace">
+      <!-- ============ 标定视图 ============ -->
+      <div id="setupView" class="view">
+        <div class="card canvas-card">
+          <div class="card-head">
+            <div>
+              <h2>计数线标定</h2>
+              <p>首帧画面 · 拖动 A / B 端点调整虚拟计数线</p>
+            </div>
+            <div class="legend">
+              <span><i class="dot dot-line"></i>计数线</span>
+              <span><i class="dot dot-lane"></i>车道分隔</span>
+              <span><i class="dot dot-arrow"></i>正向</span>
+            </div>
+          </div>
+          <div id="canvasWrap" class="canvas-wrap">
+            <div id="emptyState" class="empty-state">
+              <div class="empty-icon">◎</div>
+              <h3>上传视频或加载示例视频</h3>
+              <p>系统将读取首帧画面，你可以在画面上拖拽标定虚拟计数线，<br>随后一键完成检测、跟踪、计数、测速与流量分析。</p>
+              <button class="btn btn-primary" id="emptyDemoBtn" type="button">加载示例视频体验</button>
+            </div>
+            <canvas id="editCanvas" class="hidden"></canvas>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon">◎</div>
+            <h3>YOLO11 + 多目标跟踪</h3>
+            <p>检测轿车、卡车、公交车、摩托车 4 类道路车辆，结合 BoT-SORT / ByteTrack 获得稳定轨迹与 ID。</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">↕</div>
+            <h3>稳健双向越线计数</h3>
+            <p>迟滞带 + 连续确认 + 运动回归 + 光流方向校验 + 事件去重，有效抑制框抖动与跟踪 ID 跳变。</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">◷</div>
+            <h3>流量与拥堵分析</h3>
+            <p>分车道、分车型、分方向统计，输出时序流量、峰值流量、平均车速与拥堵指数。</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">➤</div>
+            <h3>车速估计与可视化</h3>
+            <p>支持单应性 / 线性标定测速，生成带 HUD 的标注视频、事件 CSV、汇总 JSON 与统计图表。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 运行视图 ============ -->
+      <div id="runningView" class="view hidden">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>实时分析中</h2>
+              <p id="runningSubtitle">正在加载模型并处理视频帧…</p>
+            </div>
+            <button id="stopBtn" class="btn btn-danger" type="button">停止分析</button>
+          </div>
+          <div class="live-wrap">
+            <img id="liveImg" alt="实时分析画面">
+          </div>
+          <div class="progress-row">
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="live-stats">
+            <div class="live-stat"><span>总计数</span><strong id="liveTotal">0</strong></div>
+            <div class="live-stat"><span>驶近（正向）</span><strong id="liveForward">0</strong></div>
+            <div class="live-stat"><span>驶离（反向）</span><strong id="liveReverse">0</strong></div>
+            <div class="live-stat"><span>当前车辆</span><strong id="liveActive">0</strong></div>
+            <div class="live-stat"><span>处理速度</span><strong id="liveFps">0</strong></div>
+            <div class="live-stat"><span>已用时间</span><strong id="liveElapsed">0s</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 结果视图 ============ -->
+      <div id="resultView" class="view hidden">
+        <div class="card result-head">
+          <div>
+            <div class="done-badge">✓ 分析完成</div>
+            <h2>分析结果</h2>
+            <p id="resultSubtitle"></p>
+          </div>
+          <div class="result-actions">
+            <a id="dlVideo" class="btn btn-primary" download>下载标注视频</a>
+            <a id="dlCsv" class="btn btn-secondary" download>事件 CSV</a>
+            <a id="dlJson" class="btn btn-secondary" download>汇总 JSON</a>
+            <button id="againBtn" class="btn btn-ghost" type="button">调整参数重新分析</button>
+          </div>
+        </div>
+
+        <div class="stat-grid" id="statGrid"></div>
+
+        <div class="result-grid">
+          <div class="card video-card">
+            <div class="card-head">
+              <div><h2>标注视频</h2><p>检测框 · 轨迹 · 计数线 · 实时 HUD</p></div>
+            </div>
+            <video id="resultVideo" controls playsinline preload="metadata"></video>
+          </div>
+          <div class="card charts-card">
+            <div class="card-head">
+              <div><h2>统计图表</h2><p>流量时序 · 车型分布 · 车道分布 · 车速分布</p></div>
+            </div>
+            <div class="charts-grid" id="chartsGrid"></div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <div><h2>越线事件明细</h2><p id="eventsHint"></p></div>
+          </div>
+          <div class="table-wrap">
+            <table id="eventsTable">
+              <thead>
+                <tr>
+                  <th>序号</th><th>时间 (s)</th><th>车道</th><th>车型</th><th>方向</th><th>车速 (km/h)</th><th>越线位置</th><th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
