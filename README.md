@@ -4,6 +4,8 @@
 
 本项目不止运行官方示例，而是在开源项目之上完成了完整的功能扩展：**检测 → 多目标跟踪 → 稳健双向越线计数 → 分车道/车型/方向统计 → 单应性车速估计 → 流量时序与拥堵评估 → 带 HUD 的标注视频 → Flask Web 可视化平台**。
 
+**GitHub 仓库**：<https://github.com/yumi0623/trafficflow-yolo>
+
 ![结果页面](demo/screenshots/05_result_top.png)
 
 ## 功能特性
